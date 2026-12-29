@@ -1,0 +1,23 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Fusion",
+  "version": "0.3.0",
+  "identifier": "app.fusion.desktop",
+  "build": { "frontendDist": "../ui" },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      { "title": "Fusion", "width": 1200, "height": 780, "minWidth": 380, "minHeight": 560, "backgroundColor": "#05060a", "theme": "Dark" }
+    ],
+    "security": {
+      "csp": "default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src ipc: http://ipc.localhost",
+      "dangerousDisableAssetCspModification": ["style-src"]
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "icon": ["icons/icon.ico", "icons/32x32.png", "icons/128x128.png"],
+    "windows": { "nsis": { "installMode": "currentUser" } }
+  }
+}

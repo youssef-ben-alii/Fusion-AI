@@ -1,0 +1,59 @@
+{
+  "max_attempts": 3,
+  "max_calls_per_run": 60,
+  "agent_timeout_min": 20,
+  "test_timeout_min": 10,
+  "test_memory_gb": 2,
+  "ram_guard": {
+    "hold_tests_gb": 2,
+    "stop_tests_gb": 1,
+    "emergency_gb": 0.5
+  },
+  "docker_image": "python:3.12-slim",
+  "roles": {
+    "orchestrator": {
+      "ai": "claude",
+      "model": "opus",
+      "effort": "high"
+    },
+    "developer": {
+      "ai": "claude",
+      "model": "sonnet",
+      "effort": "medium"
+    },
+    "tester": {
+      "ai": "codex",
+      "model": "gpt-6-luna",
+      "effort": "medium"
+    },
+    "reviewer": {
+      "ai": "antigravity",
+      "model": "default",
+      "effort": "high"
+    },
+    "designer": {
+      "ai": "claude",
+      "model": "sonnet",
+      "effort": "medium",
+      "on": true
+    },
+    "auditor": {
+      "ai": "codex",
+      "model": "default",
+      "effort": "medium",
+      "on": true
+    }
+  },
+  "helpers": [],
+  "connections": [],
+  "home": "",
+  "plan_mode": "ask",
+  "notifications": true,
+  "switch_when_full": true,
+  "limits": {
+    "idea": 0,
+    "day": {}
+  },
+  "git_name": "",
+  "git_email": ""
+}

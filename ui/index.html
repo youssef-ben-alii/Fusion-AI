@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fusion</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="stage">
+  <canvas id="cv" aria-hidden="true"></canvas>
+  <header>
+    <div><h1 id="title">Opening Fusion…</h1><p id="sub"></p></div>
+    <nav><button class="glass pill" id="new">New idea</button><button class="glass round" id="menu" aria-label="Menu" aria-haspopup="true" aria-expanded="false"></button></nav>
+  </header>
+  <div id="nodes"></div>
+  <button class="glass call" id="need" hidden></button>
+  <div id="left"><button class="glass round" id="gear" aria-label="Settings" title="Settings"></button><p id="memory" hidden><span></span><i><b></b></i></p></div>
+  <div id="right"><div id="line" class="card" hidden></div><div id="progress" class="card" hidden></div></div>
+</main>
+<div id="pop" class="card" role="menu" hidden></div>
+<section id="cell" role="dialog" aria-modal="true" aria-label="Details"><button class="glass pill" id="back">Close</button><div id="body"></div></section>
+<p id="err" role="alert" hidden></p>
+<p id="say" aria-live="polite"></p>
+<script src="fibers.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

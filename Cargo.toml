@@ -1,0 +1,12 @@
+[workspace]
+members = ["engine", "app"]
+resolver = "2"
+
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.release]
+opt-level = "s"
+lto = "thin"
+codegen-units = 4
+strip = true
