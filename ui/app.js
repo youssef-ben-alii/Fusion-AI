@@ -390,12 +390,12 @@ const VIEW = {
     const name = field('c-name', 'Name', { maxLength: 30, placeholder: 'Mistral' }), address = field('c-address', 'Address', { placeholder: 'https://…/v1', spellcheck: false });
     const model = field('c-model', 'Model', { list: 'c-models', placeholder: 'Press "Find the models" first', autocomplete: 'off' }), models = el('datalist', { id: 'c-models' }), note = p('', 'dim');
     model[1].setAttribute('list', 'c-models');
-    const pick = ([n, a]) => btn(n, () => { name[1].value = n; address[1].value = a; model[1].value = ''; models.replaceChildren(); note.textContent = ''; key[1].focus(); });
+    const pick = ([n, a, about]) => el('button', { className: 'glass pick', onclick: () => { name[1].value = n; address[1].value = a; model[1].value = ''; models.replaceChildren(); note.textContent = ''; key[1].focus(); } }, el('strong', { text: n }), el('small', { text: about }));
     const wait = async (b, text, f) => { const old = b.textContent; b.textContent = text; try { await f(); } finally { b.textContent = old; } };
     VIEW.addai.local(here);
     return [el('h2', { text: 'Add an AI' }), here,
       h3('Any other AI, by its address'), p('The universal connector. It works with every service that uses the OpenAI format, and most do. You need a key from their website.'),
-      row(SERVICES.map(pick)),
+      el('div', { className: 'picks' }, SERVICES.map(pick)), p('For OpenAI, use Codex: it is already in Fusion and works with your ChatGPT account.', 'dim'),
       box(name, address, key, p('The key is kept by Windows, not in a file of Fusion. It is only sent to this address.', 'dim'),
         row(btn('Find the models', b => wait(b, 'Looking…', async () => {
           const found = await manage('ai_models', { address: address[1].value, key: key[1].value });
@@ -454,7 +454,13 @@ const VIEW = {
         el('label', { text: 'Memory for each test', htmlFor: 's-ram' }), choose('s-ram', [...new Set([1, 1.5, 2, 3, 4, c.test_memory_gb])].sort((a, b) => a - b).map(n => [n, `${n} GB`]), c.test_memory_gb, n => set({ test_memory_gb: +n })))].flat(3);
   },
 };
-const SERVICES = [['OpenRouter', 'https://openrouter.ai/api/v1'], ['Mistral', 'https://api.mistral.ai/v1'], ['DeepSeek', 'https://api.deepseek.com/v1'], ['Groq', 'https://api.groq.com/openai/v1'], ['Grok', 'https://api.x.ai/v1'], ['OpenAI', 'https://api.openai.com/v1']];
+const SERVICES = [
+  ['OpenRouter', 'https://openrouter.ai/api/v1', 'One key for models from many companies.'],
+  ['Mistral', 'https://api.mistral.ai/v1', 'A French company, with models made for code.'],
+  ['DeepSeek', 'https://api.deepseek.com/v1', 'A Chinese company, known for low prices.'],
+  ['Groq', 'https://api.groq.com/openai/v1', 'Runs open models from other companies, very fast.'],
+  ['Grok', 'https://api.x.ai/v1', 'The AI of xAI. Not the same as Groq.'],
+];
 /** The part of "Add an AI" that Fusion finds by itself. */
 VIEW.addai.local = (place = $('here')) => {
   const again = btn('Look again', async () => { await manage('look_here'); VIEW.addai.local(); }, 'quiet'), install = id => btn('Install', () => manage('install_ai', { id }), 'main');

@@ -1,35 +1,99 @@
 # Fusion
 
-A Windows app where several coding AIs plan, build, test and check a project together. You approve the plan and every part.
+**Several coding AIs build your project together, and you approve every part.**
 
-Needs Windows 11, Git, Docker Desktop (running), and at least one AI: Claude Code, Codex (included in the ChatGPT app)
-or Antigravity's command-line tool (`winget install --id Google.AntigravityCLI -e`), signed in.
-AIs on the PC (Ollama, LM Studio) are found by themselves, and any service with the OpenAI format can be added by its address.
+Describe an idea in your own words. One AI plans it, others build it, test it and check it, and nothing joins your project
+until you say yes.
 
-## Where things are
+![The main screen, with an example project: agents on the left, parts of the project on the right](docs/main.png)
 
-- `engine/`: the pipeline, without any window. `lib.rs` state and scheduler, `steps.rs` what each step does, `agents.rs` the AIs
-  with a program of their own, `connect.rs` the universal connector for all others (file tools, keys, search on this PC),
-  `finish.rs` Designer and Auditor, `limits.rs` tokens and changing AI, `manage.rs` projects, ideas, settings and agents,
-  `places.rs` Docker, GitHub and pictures of pages, `line.rs` test line and memory guard, `open.rs` "Open my app", `winproc.rs` Windows processes.
-- `app/`: the Tauri window. It only passes messages between the engine and `ui/` (`app.js` the screens, `fibers.js` the threads).
-- `roles/`: the instructions of each role. They are built into the app.
-- Data and settings: `%USERPROFILE%\fusion-data` (`config.json`). The first, Python version uses the same data, so only one
-  of the two can be open at a time. `FUSION_DATA` chooses another folder.
+> **Windows 11 only.** There is no version for Mac or Linux.
 
-## Rules that must stay true
+## Install
 
-- Project code runs only in Docker. Without Docker, work pauses.
-- Nothing is merged without the owner, and a part that needs another waits until that one is merged.
-- The Auditor changes nothing. The owner chooses which remarks get fixed, and approves the result.
-- A connected AI sees only the files of its working copy, and only through the tools in `connect.rs`. Its key is in the
-  Windows Credential Manager, tied to its address. It never takes over a job by itself.
-- One account per AI. When one is full another AI takes over, never a second account of the same one.
-- "Remove from the list" never deletes files. Uploading to GitHub happens only when the owner asks.
-- "Open my app" runs the merged version in a container that has the network, reachable only from this PC.
-- Closing the window stops the work. Unfinished steps start again at the next opening.
+Open PowerShell, paste this line and press Enter:
 
-## Commands
+```powershell
+irm https://raw.githubusercontent.com/youssef-ben-alii/Fusion-AI/main/install.ps1 | iex
+```
 
-    sh check.sh                    # all tests, about half a minute; needs Python
-    cd app && cargo tauri build    # the installer, in target/release/bundle/nsis
+It downloads the latest version, installs it for your Windows account only (no administrator needed), then tells you if
+something below is missing. You can [read the script](install.ps1) first.
+
+You can also download `Fusion-setup.exe` from the [Releases page](https://github.com/youssef-ben-alii/Fusion-AI/releases/latest).
+Windows may then say "Windows protected your PC", because the installer is not signed. Choose **More info**, then
+**Run anyway**, only if you downloaded it from this page.
+
+To update, run the same line again. To remove Fusion, use Windows **Settings > Apps**. Your projects stay.
+
+### What Fusion needs
+
+| | Why | How to get it |
+|---|---|---|
+| **Git** | Saves a version of every step | `winget install --id Git.Git -e` |
+| **Docker Desktop** | Runs your project's tests in a sealed box, away from your files | `winget install --id Docker.DockerDesktop -e`, restart Windows if it asks, then open Docker once |
+| **At least one AI** | Does the work | See below |
+
+### Which AIs work
+
+| AI | How to connect it |
+|---|---|
+| Claude Code | `winget install --id Anthropic.ClaudeCode -e`, then run `claude` once to sign in |
+| Codex | Comes with the ChatGPT app. Or `winget install --id OpenAI.Codex -e`, then run `codex` once to sign in |
+| Antigravity | `winget install --id Google.AntigravityCLI -e`, then run `agy` once to sign in |
+| Ollama, LM Studio | Free and on your own PC. Fusion finds them by itself |
+| Mistral, DeepSeek, OpenRouter and others | In Fusion: menu **≡ > Manage agents > Add an AI**. You need a key from their website |
+
+Fusion is free, but the AIs have their own prices and limits. One AI is enough to start. Two or three are better, because one
+can then check the work of another. Small local models make many more mistakes.
+
+## Your first project
+
+1. Open Docker Desktop, then Fusion.
+2. Press **New idea** and describe what you want.
+3. Read the plan and accept it, or say what should change.
+4. Each part is built, tested and checked. Look at it, then keep it or send it back.
+5. At the end, press **Open my app** to try it. **Push to GitHub** sends it to a repository of yours, if you want.
+
+![My projects, with example projects](docs/projects.png)
+
+## Who does what
+
+| Agent | Job |
+|---|---|
+| Planner | Turns your idea into small parts |
+| Builder | Writes the code |
+| Tester | Writes the tests. The real result of the tests decides, not the AI |
+| Checker | Reads every change and looks for mistakes |
+| Designer | Takes care of the look (optional) |
+| Auditor | Criticizes the finished project. You choose what gets fixed (optional) |
+
+You choose which AI does each job. When one reaches its limit, another can take over.
+
+## Your code and your privacy
+
+- Your projects, and Fusion's own data (`fusion-data` in your user folder), stay on your PC.
+- The AIs you choose receive the code they work on, under their own terms. With a local AI, nothing leaves your PC.
+- Keys for online AIs are kept in the Windows Credential Manager, never in a file.
+- Fusion sends something to GitHub only when you ask for it.
+
+## Common problems
+
+| What you see | What to do |
+|---|---|
+| "Docker is installed but not running" | Open Docker Desktop and wait until it says it is running |
+| Docker does not start: "Virtual Machine Platform is not enabled" | In PowerShell as administrator: `wsl --install --no-distribution`, then restart Windows |
+| An AI is "Not installed" after you installed it | Restart Fusion |
+| An AI is full | Wait, or give its job to another AI in **Manage agents** |
+| "Memory almost full, tests wait" | Close some programs. The work goes on by itself |
+
+Something else? [Open an issue](https://github.com/youssef-ben-alii/Fusion-AI/issues). Do not paste keys or passwords there.
+
+## For developers
+
+Fusion is written in Rust with [Tauri](https://tauri.app), and plain JavaScript for the screens.
+[CONTRIBUTING.md](CONTRIBUTING.md) explains how to build it, how to test it, and where everything is.
+
+## License
+
+[MIT](LICENSE): use it, change it and share it, as long as you keep the copyright notice.

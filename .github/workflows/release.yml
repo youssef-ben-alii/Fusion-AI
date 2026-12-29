@@ -1,0 +1,30 @@
+# A tag like v1.2.3 becomes a Release: tests, then the installer that install.ps1 downloads.
+name: Release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: The tag and the version are the same
+        run: test "v$(python -c "import json; print(json.load(open('app/tauri.conf.json'))['version'])")" = "$GITHUB_REF_NAME"
+      - name: Tests
+        run: cargo test --locked -p fusion-engine
+      - name: Installer
+        working-directory: app
+        run: npx --yes @tauri-apps/cli@2.13.1 build
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp target/release/bundle/nsis/Fusion_*_x64-setup.exe Fusion-setup.exe
+          sha256sum Fusion-setup.exe | sed 's/ \*/  /' > Fusion-setup.exe.sha256
+          gh release create "$GITHUB_REF_NAME" Fusion-setup.exe Fusion-setup.exe.sha256 --title "Fusion ${GITHUB_REF_NAME#v}" --generate-notes --verify-tag

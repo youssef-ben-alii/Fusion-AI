@@ -97,6 +97,11 @@ struct Desktop(Arc<OnceLock<AppHandle>>);
 
 impl World for Desktop {
     fn notify(&self, title: &str, text: &str) {
+        // A copy that tries things on other data stays silent. Windows would also show it as "PowerShell",
+        // because only the installed Fusion is known there by its name and icon.
+        if std::env::var_os("FUSION_DATA").is_some() {
+            return;
+        }
         let Some(app) = self.0.get() else { return };
         let looking = app.get_webview_window("main").is_some_and(|w| w.is_focused().unwrap_or(false));
         if !looking {

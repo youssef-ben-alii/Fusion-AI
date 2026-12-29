@@ -1,7 +1,8 @@
 [package]
 name = "fusion-engine"
-version = "0.3.0"
+version = "0.3.2"
 edition = "2021"
+license = "MIT"
 
 [dependencies]
 parking_lot = "0.13.0"
