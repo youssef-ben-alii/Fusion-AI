@@ -489,7 +489,7 @@ fn stop_kills_the_agent() {
 fn agents_run_together_but_tests_take_turns() {
     let ids = ["a", "b", "c", "d"];
     let slow: Map<String, Value> = ids.iter().map(|i| (format!("developer:title {i}"),
-        json!([{"sleep": 2, "write": {format!("{i}.py"): GOOD}, "answer": dev()}]))).collect();
+        json!([{"together": 4, "sleep": 0.5, "write": {format!("{i}.py"): GOOD}, "answer": dev()}]))).collect();
     let l = Lab::new(&ids.map(|i| task(i, &[])), Value::Object(slow));
     let (log, script) = (l.folder.join("log.txt"), l.folder.join("cmd.py"));
     fs::write(&script, format!("import time, pathlib\nme = pathlib.Path.cwd().name[-1]\ndef say(x):\n    with open(r'{}', 'a') as f: f.write(x + me + ' ')\n\

@@ -17,6 +17,11 @@ count.write_text(str(n + 1))
 (box / f"{re.sub(r'\W', '_', key)}.{n}.prompt").write_text(prompt)
 (box / "temps").open("a").write(f"{os.environ['TEMP']}|{os.path.isdir(os.environ['TEMP'])}\n")
 r = script[key][min(n, len(script[key]) - 1)]
+if r.get("together"):  # wait until that many agents work at the same time
+    (box / f"{os.getpid()}.here").touch()
+    end = time.time() + 40
+    while len(list(box.glob("*.here"))) < r["together"] and time.time() < end:
+        time.sleep(0.05)
 time.sleep(r.get("sleep", 0))
 if r.get("crash"):
     sys.exit(r["crash"])
