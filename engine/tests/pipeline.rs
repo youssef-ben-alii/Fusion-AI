@@ -1130,3 +1130,21 @@ fn a_project_has_a_description() {
     assert_eq!(first()["about"], "Adds numbers");
     l.until(run, "plan_ready");
 }
+
+#[test]
+fn the_first_start_says_what_is_missing() {
+    let l = Lab::one(json!({}));
+    assert_eq!(l.engine.state(None).unwrap()["settings"]["welcomed"], false);
+    *l.world.docker.lock() = "Docker is not installed.".into();
+    let found = l.manage("check", json!({}));
+    assert_eq!((&found["git"], &found["docker"]), (&json!(true), &json!("Docker is not installed.")));
+    assert_eq!(found["signed"]["codex"], Value::Null);
+    for (id, name) in [("git", "Git.Git"), ("docker", "Docker.DockerDesktop")] {
+        l.manage("install_ai", json!({"id": id}));
+        assert!(l.world.calls.lock().last().unwrap().contains(&format!("winget install --id {name} ")));
+    }
+    problem(l.engine.manage("install_ai", &json!({"id": "x & calc"})));
+    assert!(problem(l.engine.manage("sign_in", &json!({"id": "codex"}))).contains("not installed"));
+    l.manage("set", json!({"welcomed": true}));
+    assert_eq!(l.engine.state(None).unwrap()["settings"]["welcomed"], true);
+}

@@ -47,6 +47,7 @@
   "helpers": [],
   "connections": [],
   "home": "",
+  "welcomed": false,
   "plan_mode": "ask",
   "notifications": true,
   "switch_when_full": true,

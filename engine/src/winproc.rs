@@ -128,6 +128,49 @@ pub fn which(name: &str) -> Option<PathBuf> {
         .find(|p| p.is_file())
 }
 
+/// Programs installed while Fusion is open are only in the PATH that Windows keeps for new programs. Add what is new there.
+pub fn refresh_path() {
+    use winreg::enums::{HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE};
+    use winreg::RegKey;
+    let places = [(HKEY_LOCAL_MACHINE, r"SYSTEM\CurrentControlSet\Control\Session Manager\Environment"), (HKEY_CURRENT_USER, "Environment")];
+    let mut path: Vec<PathBuf> = std::env::split_paths(&std::env::var_os("PATH").unwrap_or_default()).collect();
+    let before = path.len();
+    for (root, key) in places {
+        let Ok(kept) = RegKey::predef(root).open_subkey(key).and_then(|k| k.get_value::<String, _>("Path")) else { continue };
+        for folder in std::env::split_paths(&expand(&kept)) {
+            if folder.is_absolute() && !path.contains(&folder) {
+                path.push(folder);
+            }
+        }
+    }
+    if path.len() > before {
+        if let Ok(all) = std::env::join_paths(path) {
+            std::env::set_var("PATH", all);
+        }
+    }
+}
+
+/// Fill in names like %SystemRoot%.
+pub fn expand(text: &str) -> String {
+    let mut out = String::new();
+    let mut parts = text.split('%');
+    out += parts.next().unwrap_or("");
+    let mut rest = parts.peekable();
+    while let Some(name) = rest.next() {
+        match std::env::var(name) {
+            Ok(value) if !name.is_empty() && rest.peek().is_some() => {
+                out += &value;
+                out += rest.next().unwrap_or("");
+            }
+            _ => {
+                out.push('%');
+                out += name;
+            }
+        }
+    }
+    out
+}
+
 pub struct Job_<'a> {
     pub cmd: &'a [String],
     pub cwd: &'a Path,

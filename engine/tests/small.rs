@@ -319,3 +319,9 @@ fn answers_get_the_right_shape() {
     assert!(fit(&shape, &json!({"tasks": [{"id": "a"}]})).unwrap_err().contains("title"));
     assert!(fit(&shape, &json!({})).is_err());
 }
+
+#[test]
+fn names_in_the_path_of_windows_are_filled_in() {
+    let root = std::env::var("SystemRoot").unwrap();
+    assert_eq!(winproc::expand("%SystemRoot%\\system32;C:\\100%;%NoSuchName%\\x"), format!("{root}\\system32;C:\\100%;%NoSuchName%\\x"));
+}

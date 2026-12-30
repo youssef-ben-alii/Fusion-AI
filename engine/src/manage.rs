@@ -25,7 +25,7 @@ fn accepts(key: &str, v: &Value) -> bool {
         "git_name" => line(v),
         "git_email" => line(v) && v.as_str().is_some_and(|s| s.is_empty() || s.contains('@') && !s.contains(' ')),
         "plan_mode" => ["ask", "auto", "audit"].iter().any(|m| v == m),
-        "notifications" | "switch_when_full" => v.is_boolean(),
+        "welcomed" | "notifications" | "switch_when_full" => v.is_boolean(),
         "max_calls_per_run" => whole(v, 5, 1000),
         "test_memory_gb" => v.as_f64().is_some_and(|n| (0.5..=16.0).contains(&n)),
         "limits" => whole(&v["idea"], 0, 1_000_000_000) && v["day"].as_object().is_some_and(|d| d.values().all(|n| whole(n, 0, 1_000_000_000))),
@@ -179,6 +179,21 @@ impl Engine {
                 self.look_here();
                 Ok(json!({}))
             }
+            "check" => Ok(self.what_is_missing()),
+            "open_docker" => {
+                // …/Docker/Docker/resources/bin/docker.exe
+                let near = crate::winproc::which("docker").and_then(|p| p.ancestors().nth(3).map(|d| d.join("Docker Desktop.exe")));
+                let usual = std::env::var_os("ProgramFiles").map(|p| PathBuf::from(p).join("Docker/Docker/Docker Desktop.exe"));
+                let exe = near.into_iter().chain(usual).find(|p| p.is_file())
+                    .ok_or_else(|| Fail::msg("Docker Desktop was not found. Open it from the Start menu."))?;
+                self.world.show(&exe.to_string_lossy().replace('/', "\\"));
+                Ok(json!({}))
+            }
+            "sign_in" => {
+                let cmd = self.ai(&s("id"))?.sign_in().ok_or_else(|| Fail::msg("This AI is not installed."))?;
+                self.world.console(&cmd.iter().map(String::as_str).collect::<Vec<_>>())?;
+                Ok(json!({}))
+            }
             "open_ollama" => {
                 let exe = crate::winproc::which("ollama").map(|p| p.with_file_name("ollama app.exe")).filter(|p| p.is_file())
                     .ok_or_else(|| Fail::msg("Ollama was not found. Open it from the Start menu."))?;
@@ -194,6 +209,8 @@ impl Engine {
             }
             "install_ai" => {
                 let id = match s("id").as_str() {
+                    "git" => "Git.Git",
+                    "docker" => "Docker.DockerDesktop",
                     "claude" => "Anthropic.ClaudeCode",
                     "codex" => "OpenAI.Codex",
                     "antigravity" => "Google.AntigravityCLI",
@@ -283,6 +300,19 @@ impl Engine {
             Ok(())
         })?;
         Ok(json!({}))
+    }
+
+    /// Everything Fusion needs on this PC, for the first start. Slow: it starts each program.
+    fn what_is_missing(&self) -> Value {
+        self.look_here();
+        std::thread::scope(|t| {
+            let git = t.spawn(|| self.world.call(&["git", "--version"], None, 20).0 == 0);
+            let docker = t.spawn(|| self.world.docker_problem());
+            let ais: Vec<_> = self.fixed.iter()
+                .map(|(id, ai)| (id, t.spawn(move || if ai.problem().is_empty() { ai.signed_in() } else { None }))).collect();
+            let signed: serde_json::Map<String, Value> = ais.into_iter().map(|(id, a)| (id.clone(), json!(a.join().ok().flatten()))).collect();
+            json!({"git": git.join().unwrap_or(false), "docker": docker.join().unwrap_or_default(), "signed": signed})
+        })
     }
 
     // --- AIs with an address -----------------------------------------------------------------

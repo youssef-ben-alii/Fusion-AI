@@ -309,7 +309,7 @@ const VIEW = {
     return [el('h2', { text: f.project ? 'What should come next?' : 'What do you want to create?' }), ...text,
       el('label', { text: 'Project', htmlFor: 'i-project' }), pick, folder,
       h3('How is the plan accepted?'), box(MODES.map(([k, n, d]) => tick('radio', 'mode', k === mode, n, d + (k === 'audit' && !s.roles.auditor.on ? ' Add the Auditor to your team first.' : ''), () => mode = k))),
-      p(docker ? 'Tests run inside Docker, a sealed box away from your files. Keep Docker Desktop open.' : 'Fusion needs Docker Desktop to test safely. Install it from docker.com, then restart Fusion.', 'dim'),
+      p(docker ? 'Tests run inside Docker, a sealed box away from your files. Keep Docker Desktop open.' : 'Fusion needs Docker Desktop to test safely.', 'dim'), !docker && row(btn('See what is missing', () => enter('start'), 'main')),
       more('d-idea', 'Tests and other details', ...details, tick('checkbox', 'i-git', false, 'Also test on GitHub', s.tools.github ? 'This uploads the code to the GitHub project.' : 'Connect GitHub in Settings first.', on => own.github = on)),
       row(btn('Make a plan', async () => {
         if (!text[1].value.trim()) throw Error('Describe your idea first.');
@@ -385,6 +385,11 @@ const VIEW = {
       s.ideas.length ? s.ideas.map(i => box(el('p', { text: i.text, css: 'white-space:pre-line' }), row(btn('Start it', () => enter('idea', { text: i.text, saved: i.id })), twice('Delete', 'Delete? Press again', () => manage('delete_idea', { id: i.id }))))) : p('No ideas saved yet.', 'dim')].flat();
   },
 
+  start() {
+    return [el('h2', { text: s.settings.welcomed ? 'What Fusion needs' : 'Welcome to Fusion' }), p('Several AIs build your project together, and you approve every part.'),
+      el('div', { id: 'needs' }, p('Looking at what is on this PC…', 'dim'))];
+  },
+
   addai() {
     const here = el('div', { id: 'here' }), key = field('c-key', 'Key', { type: 'password', autocomplete: 'off', placeholder: 'Leave empty if it needs none' });
     const name = field('c-name', 'Name', { maxLength: 30, placeholder: 'Mistral' }), address = field('c-address', 'Address', { placeholder: 'https://…/v1', spellcheck: false });
@@ -450,7 +455,7 @@ const VIEW = {
           row(btn(g.tool ? 'Connect GitHub' : 'Install the tool', () => manage('github_connect'), 'main'), btn('Check again', async () => { github = null; render(true); github = await manage('github'); if (open?.kind === 'settings') render(true); }))],
         line('s-name', 'Name on your saved versions', 'git_name', { placeholder: 'Fusion engine' }), line('s-mail', 'Email on your saved versions', 'git_email', { placeholder: 'fusion@localhost' }),
         p('This address is written in the history of the project. Anyone who gets the project can read it.', 'dim')),
-      h3('This PC'), box(tick('checkbox', 's-note', c.notifications, 'Windows notifications', 'When something is ready for you and Fusion is not in front.', on => set({ notifications: on })),
+      h3('This PC'), row(btn('Check what Fusion needs', () => enter('start'))), box(tick('checkbox', 's-note', c.notifications, 'Windows notifications', 'When something is ready for you and Fusion is not in front.', on => set({ notifications: on })),
         el('label', { text: 'Memory for each test', htmlFor: 's-ram' }), choose('s-ram', [...new Set([1, 1.5, 2, 3, 4, c.test_memory_gb])].sort((a, b) => a - b).map(n => [n, `${n} GB`]), c.test_memory_gb, n => set({ test_memory_gb: +n })))].flat(3);
   },
 };
@@ -461,20 +466,53 @@ const SERVICES = [
   ['Groq', 'https://api.groq.com/openai/v1', 'Runs open models from other companies, very fast.'],
   ['Grok', 'https://api.x.ai/v1', 'The AI of xAI. Not the same as Groq.'],
 ];
+const install = id => btn('Install', () => manage('install_ai', { id }), 'main');
+/** Something Fusion needs: its name, what it is for, and a button when it is not ready. */
+const line = (id, name, sub, problem, ...buttons) => box(el('div', { className: 'top' }, el('div', { className: 'who' }, el('i', { css: `--c:${hex(id)}`, text: name[0] }), el('div', {}, el('strong', { text: name }), p(sub, 'dim'))),
+  problem ? row(buttons) : el('span', { className: 'tag good', text: 'Ready' })));
+const localLines = () => s.connections.here.map(h => {
+  const none = /not installed/.test(h.problem), shut = /not open/.test(h.problem), empty = /no model/.test(h.problem);
+  const help = { ollama: 'Free AIs on this PC.', lmstudio: 'Free AIs on this PC. In LM Studio, load a model with 16,000 tokens of context, then start its server in the Developer tab.' }[h.id];
+  return line(h.id, h.name, h.problem ? `${h.problem} ${help}` : h.models.join(', '), h.problem, none && install(h.id), shut && h.id === 'ollama' && btn('Open Ollama', () => manage('open_ollama'), 'main'),
+    empty && h.id === 'ollama' && [['qwen3:8b', 'Get a model (5.2 GB)'], ['qwen3:4b', 'Get a small one (2.5 GB)']].map(([model, text]) => btn(text, () => manage('get_model', { model }), 'small')));
+});
+/** The first start: what is missing on this PC. It looks again by itself while it is open. */
+VIEW.start.fill = found => {
+  const place = $('needs'), key = JSON.stringify([found, s.missing, s.connections.here]);
+  if (!place || place.dataset.k === key) return;
+  if (!place.dataset.k) $('cell').scrollTop = 0;
+  place.dataset.k = key;
+  const mine = Object.keys(s.ais).filter(a => !linked(a)), able = a => !s.missing[a] && found.signed[a] !== false;
+  const ai = Object.keys(s.ais).some(a => linked(a) ? !s.missing[a] : able(a)), shut = /not running/.test(found.docker), all = found.git && !found.docker && ai;
+  watchNeeds.all = all;
+  const about = { claude: 'Uses your Claude account.', codex: 'Uses your ChatGPT account.', antigravity: 'Uses your Google account.' };
+  const words = { git: 'Saves a version of every step, so nothing is lost.', docker: 'Runs the tests of your projects in a sealed box, away from your files.' };
+  place.replaceChildren(p(all ? 'Everything is ready.' : 'Install what is missing. This page sees it by itself.', all ? 'good' : 'dim'),
+    h3('Always needed'), line('git', 'Git', words.git, !found.git, install('git')),
+    line('docker', 'Docker Desktop', found.docker ? `${found.docker} ${shut ? '' : words.docker + ' Windows may ask to restart.'}` : words.docker, found.docker, shut ? btn('Open Docker', () => manage('open_docker'), 'main') : /not installed/.test(found.docker) && install('docker')),
+    h3('At least one AI'), p('One is enough to start. With two or three, one can check the work of another.', 'dim'),
+    ...mine.map(a => line(a, aiName(a), s.missing[a] || (found.signed[a] === false ? 'Installed, but nobody is signed in.' : found.signed[a] ? about[a] : about[a] + ' Fusion cannot see if you are signed in.'),
+      s.missing[a] || !found.signed[a], s.missing[a] ? install(a) : btn('Sign in', () => manage('sign_in', { id: a }), found.signed[a] === false ? 'main' : 'quiet'))),
+    ...localLines(), row(btn('Add an AI by its address', () => enter('addai'), 'quiet')),
+    row(btn(all ? 'Start using Fusion' : 'Continue anyway', async () => { await set({ welcomed: true }); leave(); }, all ? 'main' : 'quiet')));
+};
+/** Each look starts a few programs, so when all is ready it waits until you come back to the window. */
+async function watchNeeds() {
+  while (open?.kind === 'start') {
+    watchNeeds.back = false;
+    try { const found = await manage('check'); await new Promise(r => setTimeout(r, 150)); VIEW.start.fill(found); } catch (e) { fail(e.message || String(e)); }
+    const until = Date.now() + 6000;
+    do await new Promise(r => setTimeout(r, 500)); while (open?.kind === 'start' && !watchNeeds.back && (watchNeeds.all || document.hidden || Date.now() < until));
+  }
+  watchNeeds.on = false;
+}
+addEventListener('focus', () => watchNeeds.back = true);
 /** The part of "Add an AI" that Fusion finds by itself. */
 VIEW.addai.local = (place = $('here')) => {
-  const again = btn('Look again', async () => { await manage('look_here'); VIEW.addai.local(); }, 'quiet'), install = id => btn('Install', () => manage('install_ai', { id }), 'main');
-  const line = (id, name, sub, problem, ...buttons) => box(el('div', { className: 'top' }, el('div', { className: 'who' }, el('i', { css: `--c:${hex(id)}`, text: name[0] }), el('div', {}, el('strong', { text: name }), p(sub, 'dim'))),
-    problem ? row(buttons) : el('span', { className: 'tag good', text: 'Ready' })));
-  const free = s.connections.here.map(h => {
-    const none = /not installed/.test(h.problem), shut = /not open/.test(h.problem), empty = /no model/.test(h.problem);
-    const help = { ollama: 'Free AIs on this PC.', lmstudio: 'Free AIs on this PC. In LM Studio, load a model with 16,000 tokens of context, then start its server in the Developer tab.' }[h.id];
-    return line(h.id, h.name, h.problem ? `${h.problem} ${help}` : h.models.join(', '), h.problem, none && install(h.id), shut && h.id === 'ollama' && btn('Open Ollama', () => manage('open_ollama'), 'main'),
-      empty && h.id === 'ollama' && [['qwen3:8b', 'Get a model (5.2 GB)'], ['qwen3:4b', 'Get a small one (2.5 GB)']].map(([model, text]) => btn(text, () => manage('get_model', { model }), 'small')));
-  });
+  const again = btn('Look again', async () => { await manage('look_here'); VIEW.addai.local(); }, 'quiet');
   const known = Object.keys(s.ais).filter(a => !linked(a)).map(a => line(a, aiName(a), s.missing[a] || 'Uses your own account.', s.missing[a], install(a)));
-  place.replaceChildren(h3('Found on this PC'), p('Fusion looks for these by itself. Local AIs are free and your code stays here, but they are weaker and use the memory of your PC.', 'dim'), ...known, ...free, row(again),
-    p('After an installation, sign in to the AI once if it asks, then restart Fusion.', 'dim'));
+  place.replaceChildren(h3('Found on this PC'), p('Fusion looks for these by itself. Local AIs are free and your code stays here, but they are weaker and use the memory of your PC.', 'dim'), ...known, ...localLines(), row(again),
+    p('After an installation, press "Look again". Sign in to the AI once if it asks.', 'dim'));
 };
 const tabs = now => el('div', { className: 'tabs', role: 'tablist' }, [['projects', 'My projects'], ['todo', 'TODO projects']].map(([kind, text]) =>
   el('button', { role: 'tab', id: 'tab-' + kind, text: text + (kind === 'todo' && s.ideas.length ? ` (${s.ideas.length})` : ''), 'aria-selected': kind === now, onclick: () => { enter(kind); $('tab-' + kind).focus(); } })));
@@ -483,7 +521,7 @@ const amounts = now => [...new Set([...TOKENS, now || 0])].sort((a, b) => a - b)
 
 function render(first) {
   const { kind, id } = open;
-  if (['idea', 'addai'].includes(kind) && !first) return; // it is a form: nothing may move while you write
+  if (['idea', 'addai', 'start'].includes(kind) && !first) return; // it is a form: nothing may move while you write
   const shared = [s.roles, s.helpers, s.missing, s.limits, s.settings, s.home, s.connections];
   const key = JSON.stringify({ role: shared, agents: [shared, loading], settings: [shared, github], projects: [s.projects, asking, telling], todo: [s.ideas], push: [id, github, repos, sent] }[kind] || [kind, id, s.run, s.tasks, s.app, kind === 'project' && [s.events, s.usage], diff.id, ticks && [...ticks]]);
   if (key === shown && !first) return;
@@ -507,6 +545,7 @@ function enter(kind, id) {
   $('stage').inert = true; $('cell').scrollTop = 0; $('cell').classList.add('in');
   (kind === 'idea' ? $('i-idea') : $('back')).focus();
   if (kind === 'agents' && !loading) { loading = true; render(); safe(() => manage('usage'))().then(() => { loading = false; if (open?.kind === 'agents') render(); }); }
+  if (kind === 'start' && !watchNeeds.on) { watchNeeds.on = true; watchNeeds(); }
   if (kind === 'addai') safe(() => manage('look_here'))().then(() => { if (open?.kind === 'addai') VIEW.addai.local(); });
   if (['settings', 'push'].includes(kind)) safe(async () => {
     if (!github?.account) github = await manage('github');
@@ -565,6 +604,7 @@ function down(why) {
 }
 Fibers.layout();
 (async () => {
+  let first = true;
   for (;;) {
     if (document.hidden) { await new Promise(r => document.addEventListener('visibilitychange', r, { once: true })); continue; }
     const asked = run;
@@ -575,5 +615,6 @@ Fibers.layout();
       version = n.version; run = n.run?.id ?? null;
     } catch (e) { down(e.message || String(e)); s = null; version = null; await new Promise(r => setTimeout(r, 3000)); continue; }
     draw();
+    if (first) { first = false; if (!s.settings.welcomed) enter('start'); }
   }
 })();

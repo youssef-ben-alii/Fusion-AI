@@ -71,6 +71,14 @@ pub trait Ai: Send + Sync {
     fn left(&self) -> Option<Left> {
         None
     }
+    /// Is somebody signed in? None when it cannot tell. Slow: it starts the program.
+    fn signed_in(&self) -> Option<bool> {
+        None
+    }
+    /// The command where the owner signs in, in a window of its own.
+    fn sign_in(&self) -> Option<Vec<String>> {
+        None
+    }
     /// What to call it, when that is more than its id.
     fn name(&self) -> Option<String> {
         None
@@ -182,6 +190,15 @@ impl Ai for Claude {
         if which("claude").is_some() { String::new() } else { "Claude Code is not installed.".into() }
     }
 
+    fn signed_in(&self) -> Option<bool> {
+        let (_, out) = crate::places::call(&[&text_of(which("claude")?), "auth", "status"], None, 20);
+        serde_json::from_str::<Value>(&out).ok()?["loggedIn"].as_bool()
+    }
+
+    fn sign_in(&self) -> Option<Vec<String>> {
+        Some([&text_of(which("claude")?), "auth", "login"].map(String::from).to_vec())
+    }
+
     fn prompt(&self, _: &str, text: &str) -> String {
         text.into()
     }
@@ -276,6 +293,16 @@ impl Ai for Codex {
 
     fn problem(&self) -> String {
         if Codex::exe().is_some() { String::new() } else { "Codex is not installed.".into() }
+    }
+
+    fn signed_in(&self) -> Option<bool> {
+        let (code, out) = crate::places::call(&[&text_of(Codex::exe()?), "login", "status"], None, 20);
+        let out = out.to_lowercase();
+        if out.contains("not logged in") { Some(false) } else { (code == 0 && out.contains("logged in")).then_some(true) }
+    }
+
+    fn sign_in(&self) -> Option<Vec<String>> {
+        Some([&text_of(Codex::exe()?), "login"].map(String::from).to_vec())
     }
 
     /// Codex has no option for role instructions, so they open the prompt.
@@ -373,6 +400,15 @@ impl Ai for Antigravity {
         } else {
             "Antigravity's command-line tool (agy) is not installed.".into()
         }
+    }
+
+    /// It has no question for this, but it can only tell what is left to somebody who is signed in.
+    fn signed_in(&self) -> Option<bool> {
+        self.left().map(|_| true)
+    }
+
+    fn sign_in(&self) -> Option<Vec<String>> {
+        Some(vec![text_of(Antigravity::exe()?)]) // it asks by itself when it opens
     }
 
     /// One line of JSON: a change can be longer than a Windows command line allows.

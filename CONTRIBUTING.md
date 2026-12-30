@@ -2,17 +2,14 @@
 
 ## Get it running
 
-You need Windows 11 and:
+You need Windows 11. This line looks for Git, Microsoft's C++ build tools, Rust and Python, and asks before it installs
+what is missing (the C++ tools are several GB):
 
 ```powershell
-winget install --id Git.Git -e
-winget install --id Rustlang.Rustup -e
-winget install --id Python.Python.3.12 -e
-winget install --id Microsoft.VisualStudio.2022.BuildTools -e --override "--passive --wait --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"
+irm https://raw.githubusercontent.com/youssef-ben-alii/Fusion-AI/main/setup-dev.ps1 | iex
 ```
 
-The last one is several GB: it is Microsoft's C++ linker, which Rust needs. Python is only for the tests. Open a new
-terminal, then:
+Then:
 
 ```powershell
 git clone https://github.com/youssef-ben-alii/Fusion-AI.git
@@ -39,6 +36,8 @@ cd app; cargo tauri build                     # the installer, in target\release
 ```
 
 The tests replace the AIs and Docker with simple stand-ins. In Git Bash, `sh check.sh` runs both groups at the same time.
+
+GitHub runs the tests again on every change to `main` and on every pull request, and builds the app.
 
 ## How it works
 

@@ -243,6 +243,7 @@ fn open(address: &str) -> bool {
 
 /// The AIs on this PC that work without an account.
 pub fn on_this_pc() -> Vec<Connection> {
+    crate::winproc::refresh_path(); // something may have been installed since
     let local = |id: &str, name: &str, address: &str, kind: &str, installed: bool| {
         let mut c = Connection { id: id.into(), name: name.into(), address: address.into(), kind: kind.into(), local: true, ..Default::default() };
         if !open(address) {

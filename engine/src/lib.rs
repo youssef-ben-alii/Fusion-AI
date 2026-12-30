@@ -803,7 +803,7 @@ impl Engine {
             "helpers": config["helpers"], "projects": self.projects_json()?, "ideas": self.q("SELECT * FROM ideas ORDER BY id DESC", [])?,
             "limits": self.usage_json(&config)?, "settings": {},
         });
-        for k in ["home", "plan_mode", "notifications", "switch_when_full", "limits", "max_calls_per_run", "test_memory_gb", "git_name", "git_email"] {
+        for k in ["welcomed", "home", "plan_mode", "notifications", "switch_when_full", "limits", "max_calls_per_run", "test_memory_gb", "git_name", "git_email"] {
             s["settings"][k] = config[k].clone();
         }
         let Some(run) = run else { return Ok(s) };

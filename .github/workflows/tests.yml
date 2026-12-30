@@ -1,0 +1,29 @@
+# Every change: all tests, and the whole app must build.
+name: Tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  tests:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: The screens have no typing mistakes
+        run: for f in ui/*.js; do node --check "$f"; done
+      - name: The setup script finds its tools
+        shell: powershell
+        run: .\setup-dev.ps1 -Check
+      - name: Tests of the engine
+        run: cargo test --locked -p fusion-engine
+      - name: The app builds
+        run: cargo build --locked -p fusion

@@ -40,6 +40,6 @@
     if ($missing) {
         Write-Host "`nFusion also needs:" -ForegroundColor Yellow
         $missing | ForEach-Object { Write-Host "  $_" }
-        Write-Host 'Copy a line to install it, then open Fusion.'
+        Write-Host 'Fusion can install them for you when you open it. Or copy a line above.'
     }
 }

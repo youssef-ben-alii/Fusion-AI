@@ -1,5 +1,7 @@
 # Fusion
 
+[![Tests](https://github.com/youssef-ben-alii/Fusion-AI/actions/workflows/tests.yml/badge.svg)](https://github.com/youssef-ben-alii/Fusion-AI/actions/workflows/tests.yml)
+
 **Several coding AIs build your project together, and you approve every part.**
 
 Describe an idea in your own words. One AI plans it, others build it, test it and check it, and nothing joins your project
@@ -27,6 +29,8 @@ Windows may then say "Windows protected your PC", because the installer is not s
 To update, run the same line again. To remove Fusion, use Windows **Settings > Apps**. Your projects stay.
 
 ### What Fusion needs
+
+The first time it opens, Fusion shows what is missing on your PC, with a button to install each thing. You can also do it yourself:
 
 | | Why | How to get it |
 |---|---|---|
@@ -83,7 +87,7 @@ You choose which AI does each job. When one reaches its limit, another can take 
 |---|---|
 | "Docker is installed but not running" | Open Docker Desktop and wait until it says it is running |
 | Docker does not start: "Virtual Machine Platform is not enabled" | In PowerShell as administrator: `wsl --install --no-distribution`, then restart Windows |
-| An AI is "Not installed" after you installed it | Restart Fusion |
+| Something is still missing after you installed it | **Settings > Check what Fusion needs**. If it stays, restart Fusion |
 | An AI is full | Wait, or give its job to another AI in **Manage agents** |
 | "Memory almost full, tests wait" | Close some programs. The work goes on by itself |
 
